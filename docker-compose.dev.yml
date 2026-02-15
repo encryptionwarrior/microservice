@@ -1,0 +1,49 @@
+services:
+  notes-services:
+    build:
+      context: .
+      dockerfile: services/notes-services/Dockerfile
+      target: development
+    container_name: notes-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DATABASE_URL: postgresql://microservices:microservices123@postgres:5432/notes_db
+      CORS_ORIGIN: http://localhost:3000
+      CORS_CREDENTIALS: true
+    volumes:
+      - .:/app
+      - /app/node_modules
+    working_dir: /app/services/notes-services
+    command: npm run dev
+    ports:
+      - "3003:3003"
+      - "9229:9229"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  auth-services:
+    build:
+      context: .
+      dockerfile: services/auth-services/Dockerfile
+      target: development
+    container_name: auth-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://microservices:microservices123@postgres:5432/auth_db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    working_dir: /app/services/auth-services
+    command: npm run dev
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - microservice-network

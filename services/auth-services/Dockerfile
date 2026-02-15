@@ -9,7 +9,7 @@ FROM base AS shared-builder
 COPY shared/package*.json ./shared/
 COPY shared ./shared
 WORKDIR /app/shared
-RUN npm install
+RUN yarn install --frozen-lockfile
 RUN npm run build
 
 
@@ -26,7 +26,7 @@ WORKDIR /app/services/auth-services
 
 # Remove shared dependency (we copy it manually)
 RUN sed -i '/"@microservices-practice\/shared":/d' package.json
-RUN npm install
+RUN yarn install --frozen-lockfile
 
 # Copy source
 COPY services/auth-services/src ./src
@@ -39,6 +39,29 @@ RUN npx prisma generate
 
 # Compile TypeScript
 RUN npx tsc
+
+
+# ---------- DEVELOPMENT ----------
+FROM node:20-alpine AS development
+RUN apk add --no-cache dumb-init
+WORKDIR /app
+
+# Copy workspace files (root level)
+COPY package.json yarn.lock ./
+COPY shared/package.json ./shared/
+COPY services/auth-services/package.json ./services/auth-services/
+
+# Install dependencies (workspace-aware)
+RUN yarn install --frozen-lockfile
+
+# Copy full source
+COPY . .
+
+WORKDIR /app/services/auth-services
+
+EXPOSE 3001
+
+CMD ["npm", "run", "dev"]
 
 
 # ---------- PRODUCTION ----------
