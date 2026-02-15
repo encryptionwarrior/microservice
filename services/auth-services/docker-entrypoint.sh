@@ -1,38 +1,25 @@
-#!/bin/sh 
+#!/bin/sh
+set -e
 
-set -e 
-echo "🚀 Starting Auth Service..."
+echo "🔐 Starting Auth Service..."
 
-echo "⏳ Waiting for PostgreSQL to be ready..."
-until node -e "
-const {Client} = require('pg');
-const client = new Client({
-    connectionString: process.env.DATABASE_URL
-});
-client.connect()
-    .then(() => {
-    console.log('✅ PostgreSQL is ready');
-    return client.end();
-    })
-    .then(() => process.exit(0))
-    .catch((err) => {
-    console.log('❌ PostgreSQL not ready:', err.message);
-    process.exit(1);
-    });
-" 2>/dev/null; do 
-    echo "⏳ PostgreSQL is unavailable - sleeping..."
-    sleep 2
+# Wait for database to be ready
+echo "⏳ Waiting for database..."
+until pg_isready -h postgres -U microservices; do
+  echo "Database is unavailable - sleeping"
+  sleep 2
 done
 
+echo "✅ Database is ready!"
 
-
+# Run Prisma migrations
 echo "🔄 Running database migrations..."
-cd /app/services/auth-services
+npx prisma migrate deploy
 
-npx prisma migrate deploy --config prisma.config.ts 
-
-echo "✅ Starting Auth Service application..."
-
-# exec node dist/src/index.js
-exec node dist/index.js
-
+# Start the application
+echo "✨ Starting application..."
+if [ "$NODE_ENV" = "production" ]; then
+  exec node dist/index.js
+else
+  exec npm run dev
+fi

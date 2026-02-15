@@ -1,0 +1,65 @@
+# Base configuration shared between dev and prod
+# Use: docker-compose -f docker-compose.yaml -f docker-compose.dev.yaml up
+# or: docker-compose -f docker-compose.yaml -f docker-compose.prod.yaml up
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: microservice-postgres
+    environment:
+      POSTGRES_USER: microservices
+      POSTGRES_PASSWORD: microservices123
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - microservice-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U microservices -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notes-services:
+    container_name: microservice-notes-services
+    environment:
+      - PORT=3003
+      - DATABASE_URL=postgresql://microservices:microservices123@postgres:5432/notes_db
+      - CORS_ORIGIN=http://localhost:3000
+      - CORS_CREDENTIALS=true
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  auth-services:
+    container_name: microservice-auth-services
+    environment:
+      - PORT=3001
+      - DATABASE_URL=postgresql://microservices:microservices123@postgres:5432/auth_db
+      - CORS_ORIGIN=http://localhost:3000
+      - CORS_CREDENTIALS=true
+      - JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+      - JWT_REFRESH_SECRET=your-super-secret-refresh-key-change-this-in-production
+      - JWT_EXPIRES_IN=15m
+      - JWT_REFRESH_EXPIRES_IN=7d
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+volumes:
+  postgres_data:
+
+networks:
+  microservice-network:
+    driver: bridge

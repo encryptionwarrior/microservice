@@ -290,3 +290,28 @@ config.local.yml
 *.temp
 .tmp/
 .temp/
+
+
+# Docker & Environment Files
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# Docker volumes
+postgres_data/
+
+# Docker build cache
+.docker/
+
+# Environment-specific overrides (if you create custom ones)
+docker-compose.override.yaml
+docker-compose.local.yaml
+
+# Secrets directory (if you use Docker secrets)
+secrets/
+
+# Docker debugging
+docker-compose.debug.yaml
+

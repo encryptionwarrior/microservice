@@ -1,0 +1,52 @@
+# Production environment configuration
+# Usage: docker-compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+# Or add to your .bashrc: alias dc-prod="docker-compose -f docker-compose.yaml -f docker-compose.prod.yaml"
+
+services:
+  notes-services:
+    build:
+      context: .
+      dockerfile: services/notes-services/Dockerfile
+      target: production
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3003/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  auth-services:
+    build:
+      context: .
+      dockerfile: services/auth-services/Dockerfile
+      target: production
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M

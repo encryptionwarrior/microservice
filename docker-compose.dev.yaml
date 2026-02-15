@@ -1,0 +1,46 @@
+# Development environment configuration
+# Usage: docker-compose -f docker-compose.yaml -f docker-compose.dev.yaml up
+# Or add to your .bashrc: alias dc-dev="docker-compose -f docker-compose.yaml -f docker-compose.dev.yaml"
+
+services:
+  notes-services:
+    build:
+      context: .
+      dockerfile: services/notes-services/Dockerfile.dev
+      target: development
+    environment:
+      - NODE_ENV=development
+    volumes:
+      # Mount source code for hot reloading
+      - ./services/notes-services/src:/app/services/notes-services/src
+      - ./services/notes-services/prisma:/app/services/notes-services/prisma
+      - ./shared/src:/app/shared/src
+      # Prevent node_modules from being overwritten
+      - /app/services/notes-services/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+    # Remove healthcheck and restart policy for faster dev iteration
+    healthcheck:
+      disable: true
+    restart: "no"
+
+  auth-services:
+    build:
+      context: .
+      dockerfile: services/auth-services/Dockerfile.dev
+      target: development
+    environment:
+      - NODE_ENV=development
+    volumes:
+      # Mount source code for hot reloading
+      - ./services/auth-services/src:/app/services/auth-services/src
+      - ./services/auth-services/prisma:/app/services/auth-services/prisma
+      - ./shared/src:/app/shared/src
+      # Prevent node_modules from being overwritten
+      - /app/services/auth-services/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+    # Remove healthcheck and restart policy for faster dev iteration
+    healthcheck:
+      disable: true
+    restart: "no"
