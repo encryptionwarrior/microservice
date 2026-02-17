@@ -1,0 +1,39 @@
+# Development Dockerfile with hot reloading support
+FROM node:20-alpine AS development
+
+RUN apk add --no-cache dumb-init postgresql-client
+
+WORKDIR /app
+
+# Install shared dependencies first
+COPY shared/package*.json ./shared/
+WORKDIR /app/shared
+RUN yarn install
+
+# Build shared module (will be rebuilt on changes via volume mount)
+COPY @microservices-practice/shared/tsconfig.json ./
+COPY @microservices-practice/shared/src ./src
+RUN yarn run build
+
+# Install auth-services dependencies
+WORKDIR /app/services/auth-services
+COPY services/auth-services/package*.json ./
+
+# Install dependencies (including devDependencies for development)
+RUN yarn install
+
+# Copy prisma schema and generate client
+COPY services/auth-services/prisma ./prisma
+RUN npx prisma generate
+
+# Copy TypeScript config
+COPY services/auth-services/tsconfig.json ./
+COPY services/auth-services/prisma.config.ts ./
+
+# Source code will be mounted via volume
+# This allows for hot reloading without rebuilding
+
+EXPOSE 3001
+
+# Use nodemon for hot reloading (defined in package.json dev script)
+CMD ["npm", "run", "dev"]

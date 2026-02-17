@@ -8,8 +8,8 @@ FROM base AS shared-builder
 COPY shared/package*.json ./shared/
 COPY shared ./shared
 WORKDIR /app/shared
-RUN npm install
-RUN npm run build
+RUN yarn install
+RUN yarn run build
 
 
 # ---------- AUTH BUILD ----------
@@ -25,7 +25,7 @@ WORKDIR /app/services/auth-services
 
 # Remove shared dependency (we copy it manually)
 RUN sed -i '/"@microservices-practice\/shared":/d' package.json
-RUN npm install --production
+RUN yarn install --production
 
 # Copy source
 COPY services/auth-services/src ./src
